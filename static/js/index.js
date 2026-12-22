@@ -10,6 +10,7 @@ const sampleCountDisplay = document.getElementById('sample-count'); // <span>
 const sampleCountLess = document.getElementById('sample-count-less'); // <button>
 const rangeMin = document.getElementById('range-min'); // <input type=number>
 const rangeMax = document.getElementById('range-max'); // <input type=number>
+const smoothingInput = document.getElementById('smoothing'); // <input type=range>
 
 const ctx = visualiser.getContext('2d');
 
@@ -57,17 +58,19 @@ playback.addEventListener('play', () => {
 });
 
 const zeroY = visualiser.height / 2;
-let zeroDb = -60;
+let zeroDb = -70;
 let dBScale = 30;
 let sampleCount = 1024;
 let hzStart = 0;
 let hzEnd = 20000;
 
+// always set these to prevent weird stuff in firefox when doing Ctrl+R
 zeroDbInput.valueAsNumber = zeroDb;
 scaleDbInput.valueAsNumber = dBScale;
 sampleCountDisplay.textContent = (sampleCount / 2).toString();
 rangeMin.valueAsNumber = rangeMax.min = hzStart;
 rangeMax.valueAsNumber = rangeMin.max = hzEnd;
+smoothingInput.valueAsNumber = 0.7;
 
 loopInput.addEventListener('input', () => {
     playback.loop = loopInput.checked;
@@ -104,6 +107,9 @@ rangeMax.addEventListener('input', () => {
         hzEnd = rangeMin.max = value;
     }
 });
+smoothingInput.addEventListener('input', () => {
+    analyser.smoothingTimeConstant = smoothingInput.valueAsNumber;
+});
 
 function draw() {
     requestAnimationFrame(draw);
@@ -122,7 +128,14 @@ function draw() {
     const heightScale = (visualiser.height - zeroY) / dBScale;
     for(let i = startSample; i <= endSample; ++i) {
         const scaledHeight = (data[i] - zeroDb) * heightScale;
-        ctx.fillStyle = scaledHeight > 0? '#ffffff' : '#777777';
+        let p = scaledHeight / (visualiser.height - zeroY);
+        if(scaledHeight < 0)
+            p = 1.05 - Math.min(-p, 1);
+        const g = Math.min(255, p * 255);
+        const r = Math.min(255, p > 0.3? g / 2 : 0);
+        let colour = scaledHeight > 0? `rgb(${r} ${g} 0)` : `rgb(0 ${r / 2} ${g / 2})`;
+        console.log(`${scaledHeight} ${visualiser.height - zeroY} ${p} => ${colour}`);
+        ctx.fillStyle = colour;
         ctx.fillRect(width * (i - startSample), zeroY, width, -scaledHeight);
     }
 }
