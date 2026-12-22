@@ -2,6 +2,7 @@ const uploader = document.getElementById('audio-upload'); // <input type=file>
 const playback = document.getElementById('playback'); // <audio>
 const visualiser = document.getElementById('visualiser'); // <canvas>
 // -- settings
+const loopInput = document.getElementById('loop'); // <input type=checkbox>
 const zeroDbInput = document.getElementById('zero-db-input'); // <input type=number>
 const scaleDbInput = document.getElementById('scale-db-input'); // <input type=number>
 const sampleCountMore = document.getElementById('sample-count-moar'); // <button>
@@ -58,7 +59,7 @@ playback.addEventListener('play', () => {
 const zeroY = visualiser.height / 2;
 let zeroDb = -60;
 let dBScale = 30;
-let sampleCount = 512;
+let sampleCount = 1024;
 let hzStart = 0;
 let hzEnd = 20000;
 
@@ -68,6 +69,9 @@ sampleCountDisplay.textContent = (sampleCount / 2).toString();
 rangeMin.valueAsNumber = rangeMax.min = hzStart;
 rangeMax.valueAsNumber = rangeMin.max = hzEnd;
 
+loopInput.addEventListener('input', () => {
+    playback.loop = loopInput.checked;
+});
 zeroDbInput.addEventListener('input', () => {
     const value = zeroDbInput.valueAsNumber;
     if(zeroDbInput.reportValidity() && Number.isFinite(value))
@@ -108,7 +112,7 @@ function draw() {
         return;
 
     const hzPerSample = audioCtx.sampleRate / 2 / data.length;
-    console.log(`${audioCtx.sampleRate / 2} Hz / ${data.length} samples = ${hzPerSample} Hz/sample ; 20kHz - ${20000 / hzPerSample}`);
+    // console.log(`${audioCtx.sampleRate / 2} Hz / ${data.length} samples = ${hzPerSample} Hz/sample ; 20kHz - ${20000 / hzPerSample}`);
     const startSample = Math.ceil(hzStart / hzPerSample);
     const endSample = Math.trunc(hzEnd / hzPerSample);
     const sampleCount = endSample - startSample + 1;
