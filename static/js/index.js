@@ -13,6 +13,8 @@ const rangeMin = document.getElementById('range-min'); // <input type=number>
 const rangeMax = document.getElementById('range-max'); // <input type=number>
 const smoothingInput = document.getElementById('smoothing'); // <input type=range>
 
+const canvasFont = '16px "Monocraft", "DejaVu Sans Mono", monospace';
+
 const ctx = visualiser.getContext('2d');
 
 function resizeVisualiser() {
@@ -50,20 +52,24 @@ playback.addEventListener('play', () => {
     const src = audioCtx.createMediaElementSource(playback);
     analyser = audioCtx.createAnalyser();
     updateSampleCount(0);
-    analyser.smoothingTimeConstant = 0.7;
+    analyser.smoothingTimeConstant = smoothingInput.valueAsNumber;
     src.connect(analyser);
     analyser.connect(audioCtx.destination);
+    // update in case sample rate changes to a lower value (like 48kHz -> 44.1kHz or something ;p)
     rangeMax.max = audioCtx.sampleRate / 2;
     hzEnd = rangeMax.valueAsNumber = rangeMin.max = Math.min(rangeMax.valueAsNumber, rangeMax.max);
     hzStart = rangeMin.valueAsNumber = rangeMax.min = Math.min(rangeMin.valueAsNumber, rangeMin.max);
 });
 
+const textHeight = 20;
+const textStart = visualiser.height - textHeight;
 const zeroY = visualiser.height / 2;
 let zeroDb = -70;
 let dBScale = 30;
 let sampleCount = 1024;
 let hzStart = 0;
 let hzEnd = 20000;
+let highlightX = -1;
 
 // always set these to prevent weird stuff in firefox when doing Ctrl+R
 zeroDbInput.valueAsNumber = zeroDb;
@@ -71,7 +77,7 @@ scaleDbInput.valueAsNumber = dBScale;
 sampleCountDisplay.textContent = (sampleCount / 2).toString();
 rangeMin.valueAsNumber = rangeMax.min = hzStart;
 rangeMax.valueAsNumber = rangeMin.max = hzEnd;
-smoothingInput.valueAsNumber = 0.7;
+smoothingInput.valueAsNumber = 0.8;
 
 loopInput.addEventListener('input', () => {
     playback.loop = loopInput.checked;
@@ -111,6 +117,13 @@ rangeMax.addEventListener('input', () => {
 smoothingInput.addEventListener('input', () => {
     analyser.smoothingTimeConstant = smoothingInput.valueAsNumber;
 });
+visualiser.addEventListener('mousemove', ev => {
+    const bb = visualiser.getBoundingClientRect();
+    highlightX = (ev.clientX - bb.left) / bb.width;
+});
+visualiser.addEventListener('mouseleave', () => {
+    highlightX = -1;
+});
 
 function draw() {
     requestAnimationFrame(draw);
@@ -120,24 +133,46 @@ function draw() {
 
     const startedAt = performance.now();
 
+    analyser.getFloatFrequencyData(data);
+
     const hzPerSample = audioCtx.sampleRate / 2 / data.length;
     const startSample = Math.ceil(hzStart / hzPerSample);
     const endSample = Math.trunc(hzEnd / hzPerSample);
     const sampleCount = endSample - startSample + 1;
-    analyser.getFloatFrequencyData(data);
-    ctx.clearRect(0, 0, visualiser.width, visualiser.height);
+
     const width = visualiser.width / sampleCount;
     const heightScale = (visualiser.height - zeroY) / dBScale;
+
+    const highlightSample = Math.trunc(highlightX * sampleCount);
+
+    ctx.clearRect(0, 0, visualiser.width, visualiser.height);
+
     for(let i = startSample; i <= endSample; ++i) {
         const scaledHeight = (data[i] - zeroDb) * heightScale;
         let percentage = scaledHeight / (visualiser.height - zeroY);
         if(scaledHeight < 0)
             percentage = 1.05 - Math.min(-percentage, 1);
+
         const primary = Math.min(255, percentage * 255);
         const secondary = Math.min(255, percentage > 0.3? percentage * 127 : 0);
+
         ctx.fillStyle = scaledHeight > 0? `rgb(${secondary} ${primary} 0)` : `rgb(0 ${secondary / 2} ${primary / 2})`;
         ctx.fillRect(width * (i - startSample), zeroY, width, -scaledHeight);
     }
+
+    if(highlightX !== -1) {
+        ctx.fillStyle = '#44444466';
+        ctx.fillRect(width * highlightSample, 0, width, visualiser.height);
+        ctx.fillStyle = '#444444';
+        ctx.font = canvasFont;
+        ctx.fillText(`${Math.round(hzPerSample * (startSample + highlightSample))} Hz`, Math.min(visualiser.width - 100, width * highlightSample + 8), visualiser.height - 4);
+    }
+
+    ctx.fillStyle = '#ffffff33';
+    ctx.font = canvasFont;
+    ctx.fillText(`${zeroDb + dBScale} dB`, visualiser.width - 80, 16);
+    ctx.fillText(`${zeroDb} dB`, visualiser.width - 80, zeroY + 8);
+    ctx.fillText(`${zeroDb - dBScale} dB`, visualiser.width - 80, visualiser.height - 4);
 
     mspdCounter.textContent = `${performance.now() - startedAt} ms`;
 }
