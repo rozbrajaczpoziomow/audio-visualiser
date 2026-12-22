@@ -1,6 +1,14 @@
 const uploader = document.getElementById('audio-upload'); // <input type=file>
 const playback = document.getElementById('playback'); // <audio>
 const visualiser = document.getElementById('visualiser'); // <canvas>
+// -- settings
+const zeroDbInput = document.getElementById('zero-db-input'); // <input type=number>
+const scaleDbInput = document.getElementById('scale-db-input'); // <input type=number>
+const sampleCountMore = document.getElementById('sample-count-moar'); // <button>
+const sampleCountDisplay = document.getElementById('sample-count'); // <span>
+const sampleCountLess = document.getElementById('sample-count-less'); // <button>
+const rangeMin = document.getElementById('range-min'); // <input type=number>
+const rangeMax = document.getElementById('range-max'); // <input type=number>
 
 const ctx = visualiser.getContext('2d');
 
@@ -24,57 +32,97 @@ let audioCtx = new AudioContext();
 let analyser;
 let data;
 
+function updateSampleCount(by) {
+    if(by !== 0) {
+        sampleCount = 2 ** (Math.log2(sampleCount) + by);
+        sampleCountDisplay.textContent = (sampleCount / 2).toString();
+        sampleCountMore.disabled = sampleCount >= 32768;
+        sampleCountLess.disabled = sampleCount <= 32;
+    }
+    analyser.fftSize = sampleCount;
+    data = new Float32Array(analyser.frequencyBinCount);
+}
+
 playback.addEventListener('play', () => {
     const src = audioCtx.createMediaElementSource(playback);
     analyser = audioCtx.createAnalyser();
-    analyser.fftSize = 1024;
+    updateSampleCount(0);
     analyser.smoothingTimeConstant = 0.7;
-    data = new Float32Array(analyser.frequencyBinCount);
     src.connect(analyser);
     analyser.connect(audioCtx.destination);
-    requestAnimationFrame(draw);
+    rangeMax.max = audioCtx.sampleRate / 2;
+    hzEnd = rangeMax.valueAsNumber = rangeMin.max = Math.min(rangeMax.valueAsNumber, rangeMax.max);
+    hzStart = rangeMin.valueAsNumber = rangeMax.min = Math.min(rangeMin.valueAsNumber, rangeMin.max);
 });
 
 const zeroY = visualiser.height / 2;
 let zeroDb = -60;
 let dBScale = 30;
+let sampleCount = 512;
+let hzStart = 0;
+let hzEnd = 20000;
 
-const zeroDbInput = document.getElementById('zero-db-input');
 zeroDbInput.valueAsNumber = zeroDb;
-const scaleDbInput = document.getElementById('scale-db-input');
 scaleDbInput.valueAsNumber = dBScale;
+sampleCountDisplay.textContent = (sampleCount / 2).toString();
+rangeMin.valueAsNumber = rangeMax.min = hzStart;
+rangeMax.valueAsNumber = rangeMin.max = hzEnd;
 
 zeroDbInput.addEventListener('input', () => {
     const value = zeroDbInput.valueAsNumber;
-    if(Number.isFinite(value))
+    if(zeroDbInput.reportValidity() && Number.isFinite(value))
         zeroDb = value;
 });
 scaleDbInput.addEventListener('input', () => {
     const value = scaleDbInput.valueAsNumber;
-    if(Number.isFinite(value))
+    if(scaleDbInput.reportValidity() && Number.isFinite(value))
         dBScale = value;
-})
+});
+sampleCountMore.addEventListener('click', () => {
+    if(sampleCount < 32768)
+        updateSampleCount(1);
+});
+sampleCountLess.addEventListener('click', () => {
+    if(sampleCount > 32)
+        updateSampleCount(-1)
+});
+rangeMin.addEventListener('input', () => {
+    const value = rangeMin.valueAsNumber;
+    if(rangeMin.reportValidity() && Number.isFinite(value)) {
+        hzStart = rangeMax.min = value;
+        hzEnd = Math.max(hzStart, hzEnd);
+    }
+});
+rangeMax.addEventListener('input', () => {
+    const value = rangeMax.valueAsNumber;
+    if(rangeMax.reportValidity() && Number.isFinite(value)) {
+        hzStart = Math.min(hzStart, hzEnd);
+        hzEnd = rangeMin.max = value;
+    }
+});
 
 function draw() {
-    if(playback.paused)
+    requestAnimationFrame(draw);
+
+    if(playback.paused || analyser === undefined)
         return;
 
+    const hzPerSample = audioCtx.sampleRate / 2 / data.length;
+    console.log(`${audioCtx.sampleRate / 2} Hz / ${data.length} samples = ${hzPerSample} Hz/sample ; 20kHz - ${20000 / hzPerSample}`);
+    const startSample = Math.ceil(hzStart / hzPerSample);
+    const endSample = Math.trunc(hzEnd / hzPerSample);
+    const sampleCount = endSample - startSample + 1;
     analyser.getFloatFrequencyData(data);
     ctx.clearRect(0, 0, visualiser.width, visualiser.height);
-    const width = visualiser.width / data.length;
+    const width = visualiser.width / sampleCount;
     const heightScale = (visualiser.height - zeroY) / dBScale;
-    for(let i = 0; i < data.length; ++i) {
+    for(let i = startSample; i <= endSample; ++i) {
         const scaledHeight = (data[i] - zeroDb) * heightScale;
-        ctx.fillRect(width * i, zeroY, width, -scaledHeight);
+        ctx.fillStyle = scaledHeight > 0? '#ffffff' : '#777777';
+        ctx.fillRect(width * (i - startSample), zeroY, width, -scaledHeight);
     }
-
-    requestAnimationFrame(draw);
 }
 
-async function loadDefaultSong() {
-    playback.src = 'audio/ud.opus';
-}
-document.addEventListener('keydown', ev => {
-    if(ev.key === 'l')
-        loadDefaultSong();
-})
+playback.src = 'audio/ud.opus'; // temporary
+
+requestAnimationFrame(draw);
