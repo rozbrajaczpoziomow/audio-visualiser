@@ -65,16 +65,17 @@ function draw() {
     analyser.getFloatFrequencyData(data);
     ctx.clearRect(offsetX / 2, 0, visualiser.width - offsetX / 2, visualiser.height);
     const width = (visualiser.width - offsetX) / data.length;
-    console.log(data);
     const logpoints = [10, Math.trunc(data.length / 2), data.length - 10];
     for(let i = 0; i < data.length; ++i) {
         ctx.fillStyle = logpoints.includes(i)? 'red' : 'black';
-        ctx.fillRect(offsetX / 2 + width * i, zeroY, width - 1, (zeroDb - data[i]) / dBScale * (visualiser.height - zeroY));
+        ctx.fillRect(offsetX / 2 + width * i, zeroY, width - 1, (data[i] - zeroDb) / dBScale * -(visualiser.height - zeroY));
     }
 
-    logFirst.textContent = data[logpoints[0]];
-    logMid.textContent = data[logpoints[1]];
-    logLast.textContent = data[logpoints[2]];
+    const tr = d => `${d} | ${d - zeroDb} | ${(d - zeroDb) / dBScale} | ${((d - zeroDb) / dBScale * -(visualiser.height - zeroY))}`;
+
+    logFirst.textContent = tr(data[logpoints[0]]);
+    logMid.textContent = tr(data[logpoints[1]]);
+    logLast.textContent = tr(data[logpoints[2]]);
 
     requestAnimationFrame(draw);
 }
