@@ -1,0 +1,9 @@
+body {
+    background: url('https://roz.is-a-kitty.cat/other/bg.png') repeat;
+    font-family: 'Monocraft', 'DejaVu Sans Mono', 'Consolas', monospace;
+    max-width: 1000px;
+}
+
+a {
+    text-decoration: underline dotted #dead;
+}
