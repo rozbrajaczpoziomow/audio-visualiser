@@ -1,4 +1,5 @@
 const uploader = document.getElementById('audio-upload'); // <input type=file>
+const songPicker = document.getElementById('song-picker'); // <select>
 const playback = document.getElementById('playback'); // <audio>
 const visualiser = document.getElementById('visualiser'); // <canvas>
 const mspdCounter = document.getElementById('mspd'); // <span> (mspd - milliseconds per draw)
@@ -25,6 +26,7 @@ window.addEventListener('resize', resizeVisualiser);
 resizeVisualiser();
 
 uploader.addEventListener('change', () => {
+    songPicker.value = '';
     const file = uploader.files[0];
     if(file === undefined)
         return;
@@ -61,17 +63,16 @@ playback.addEventListener('play', () => {
     hzStart = rangeMin.valueAsNumber = rangeMax.min = Math.min(rangeMin.valueAsNumber, rangeMin.max);
 });
 
-const textHeight = 20;
-const textStart = visualiser.height - textHeight;
 const zeroY = visualiser.height / 2;
 let zeroDb = -70;
-let dBScale = 30;
+let dBScale = 40;
 let sampleCount = 1024;
 let hzStart = 0;
 let hzEnd = 20000;
 let highlightX = -1;
 
 // always set these to prevent weird stuff in firefox when doing Ctrl+R
+loopInput.checked = false;
 zeroDbInput.valueAsNumber = zeroDb;
 scaleDbInput.valueAsNumber = dBScale;
 sampleCountDisplay.textContent = (sampleCount / 2).toString();
@@ -123,6 +124,16 @@ visualiser.addEventListener('mousemove', ev => {
 });
 visualiser.addEventListener('mouseleave', () => {
     highlightX = -1;
+});
+songPicker.addEventListener('input', () => {
+    const value = songPicker.value;
+    if(value.length > 2) {
+        const {fn, loop} = JSON.parse(value);
+        loopInput.checked = playback.loop = loop || loopInput.checked;
+        playback.pause();
+        URL.revokeObjectURL(playback.src);
+        playback.src = fn;
+    }
 });
 
 function draw() {
@@ -177,6 +188,18 @@ function draw() {
     mspdCounter.textContent = `${performance.now() - startedAt} ms`;
 }
 
-playback.src = 'audio/ud.opus'; // temporary
-
 requestAnimationFrame(draw);
+
+async function populateSongPicker() {
+    try {
+        const json = await (await fetch('audio/data.json')).json();
+        for(const song of json) {
+            const option = document.createElement('option');
+            option.textContent = song.name;
+            option.value = JSON.stringify({loop: song.loop, fn: `audio/${song.filename}`});
+            songPicker.appendChild(option);
+        }
+    } catch {} // non-critical code shouldn't throw and hang everything else
+}
+
+populateSongPicker();

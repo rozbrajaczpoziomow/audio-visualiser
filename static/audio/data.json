@@ -1,0 +1,22 @@
+[
+	{
+		"name": "Lizardking - Popcorn (remix)",
+		"filename": "popcorn.opus",
+		"loop": false
+	},
+	{
+		"name": "4096 - error",
+		"filename": "error.opus",
+		"loop": false
+	},
+	{
+		"name": "Schtiffles - Adventures of Kiki the Witch",
+		"filename": "kiki.opus",
+		"loop": false
+	},
+	{
+		"name": "My bad attempt at making music",
+		"filename": "insanity.wav",
+		"loop": true
+	}
+]

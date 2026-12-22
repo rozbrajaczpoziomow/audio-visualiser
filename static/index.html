@@ -21,8 +21,12 @@
 	<input type='checkbox' id='loop'>
 	<label for='loop'>Loop</label>
 	<br>
+	<label for='song-picker'>Select a song: </label>
+	<select id='song-picker'>
+		<option value='' disabled selected>Select:</option>
+	</select>
+	<label for='audio-upload'> or upload: </label>
 	<input type='file' id='audio-upload' accept='audio/*'>
-	<span id='mspd'></span>
 	<canvas id='visualiser' height='500'></canvas>
 	<br>
 	<label for='zero-db-input'>0 at: </label>
@@ -46,6 +50,8 @@
 	<br>
 	<label for='smoothing'>Smoothing</label>
 	<input type='range' id='smoothing' min='0.5' max='0.9' step='any'>
+
+	<span id='mspd'></span>
 
 	<script src='js/index.js'></script>
 </body>
