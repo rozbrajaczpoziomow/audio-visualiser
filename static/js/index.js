@@ -21,7 +21,7 @@ const ctx = visualiser.getContext('2d');
 
 function resizeVisualiser() {
     if(mode === 'circle') {
-        visualiser.width = visualiser.height = 800;
+        visualiser.width = visualiser.height = Math.max(100, Math.min(window.innerWidth, window.innerHeight) - 250);
     } else {
         visualiser.width = window.innerWidth - 25;
         visualiser.height = 500;
@@ -147,6 +147,8 @@ songPicker.addEventListener('input', () => {
 window.addEventListener('resize', resizeVisualiser);
 resizeVisualiser();
 
+let spin = -Math.PI / 2;
+
 function draw() {
     requestAnimationFrame(draw);
 
@@ -168,7 +170,10 @@ function draw() {
 
     ctx.clearRect(0, 0, visualiser.width, visualiser.height);
 
+    let avg = 0;
+
     for(let i = startSample; i <= endSample; ++i) {
+        avg += data[i];
         const scaledHeight = (data[i] - zeroDb) * heightScale;
         let percentage = scaledHeight / (visualiser.height - zeroY);
         if(scaledHeight < 0)
@@ -181,12 +186,13 @@ function draw() {
         if(mode === 'circle') {
             ctx.beginPath();
             ctx.moveTo(visualiser.width / 2, visualiser.height / 2);
-            ctx.arc(visualiser.width / 2, visualiser.height / 2, Math.abs(scaledHeight), width * (i - startSample) - Math.PI / 2, width * (i - startSample + 1) - Math.PI / 2);
+            ctx.arc(visualiser.width / 2, visualiser.height / 2, Math.abs(scaledHeight), width * (i - startSample) + spin, width * (i - startSample + 1) + spin);
             ctx.moveTo(visualiser.width / 2, visualiser.height / 2);
             ctx.fill();
         } else
             ctx.fillRect(width * (i - startSample), zeroY, width + 1, -scaledHeight);
     }
+    avg /= sampleCount;
 
     if(highlightX !== -1 && mode !== 'circle') {
         const highlightSample = Math.trunc(highlightX * sampleCount);
@@ -203,6 +209,14 @@ function draw() {
         ctx.fillText(`${zeroDb + dBScale} dB`, visualiser.width - 80, 16);
         ctx.fillText(`${zeroDb} dB`, visualiser.width - 80, zeroY + 8);
         ctx.fillText(`${zeroDb - dBScale} dB`, visualiser.width - 80, visualiser.height - 4);
+    }
+
+    if(mode === 'circle' && Number.isFinite(avg)) {
+        spin += Math.PI / 960 * (zeroDb - avg);
+        if(spin > Math.PI * 2)
+            spin -= Math.PI * 2;
+        else if(spin < Math.PI * 2)
+            spin += Math.PI * 2;
     }
 
     mspdCounter.textContent = `${performance.now() - startedAt} ms`;
