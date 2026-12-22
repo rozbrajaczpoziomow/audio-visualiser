@@ -7,3 +7,7 @@ body {
 a {
     text-decoration: underline dotted #dead;
 }
+
+#visualiser {
+    background-color: grey;
+}
