@@ -9,5 +9,13 @@ a {
 }
 
 #visualiser {
+    margin-top: 10px;
+    margin-bottom: 10px;
+    padding-left: 5px;
+    padding-right: 5px;
     background-color: grey;
+}
+
+input[type=number] {
+    width: 80px;
 }

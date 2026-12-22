@@ -20,16 +20,16 @@
 	<audio id='playback' controls></audio>
 	<br>
 	<input type='file' id='audio-upload' accept='audio/*'>
-	<canvas id='visualiser' width='1000' height='300'></canvas>
+	<canvas id='visualiser' height='300'></canvas>
 	<br>
-	<label for='zero-db-input'>0 at</label>
-	<input type='number' id='zero-db-input' value='-30'>
+	<label for='zero-db-input'>0 at </label>
+	<input type='number' id='zero-db-input'>
+	<span>dB</span>
 	<br>
-	<label for='scale-db-input'>scale</label>
-	<input type='number' id='scale-db-input' value='30'>
-	<p id='first'></p>
-	<p id='mid'></p>
-	<p id='last'></p>
+	<label for='scale-db-input'>Y scale </label>
+	<input type='number' id='scale-db-input'>
+	<span>dB</span>
+	<br>
 
 	<script src='js/index.js'></script>
 </body>

@@ -12,15 +12,11 @@ window.addEventListener('resize', resizeVisualiser);
 resizeVisualiser();
 
 uploader.addEventListener('change', () => {
-    if(playback.src.length !== 0) {
-        URL.revokeObjectURL(playback.src);
-        playback.src = '';
-    }
-
     const file = uploader.files[0];
     if(file === undefined)
         return;
 
+    URL.revokeObjectURL(playback.src); // this is fine to call even if src is invalid or not a data url
     playback.src = URL.createObjectURL(file);
 });
 
@@ -39,16 +35,14 @@ playback.addEventListener('play', () => {
     requestAnimationFrame(draw);
 });
 
-const offsetX = 20;
 const zeroY = visualiser.height / 2;
-let zeroDb = -30;
+let zeroDb = -60;
 let dBScale = 30;
 
 const zeroDbInput = document.getElementById('zero-db-input');
+zeroDbInput.valueAsNumber = zeroDb;
 const scaleDbInput = document.getElementById('scale-db-input');
-const logFirst = document.getElementById('first');
-const logMid = document.getElementById('mid');
-const logLast = document.getElementById('last');
+scaleDbInput.valueAsNumber = dBScale;
 
 zeroDbInput.addEventListener('input', () => {
     const value = zeroDbInput.valueAsNumber;
@@ -62,20 +56,17 @@ scaleDbInput.addEventListener('input', () => {
 })
 
 function draw() {
+    if(playback.paused)
+        return;
+
     analyser.getFloatFrequencyData(data);
-    ctx.clearRect(offsetX / 2, 0, visualiser.width - offsetX / 2, visualiser.height);
-    const width = (visualiser.width - offsetX) / data.length;
-    const logpoints = [10, Math.trunc(data.length / 2), data.length - 10];
+    ctx.clearRect(0, 0, visualiser.width, visualiser.height);
+    const width = visualiser.width / data.length;
+    const heightScale = (visualiser.height - zeroY) / dBScale;
     for(let i = 0; i < data.length; ++i) {
-        ctx.fillStyle = logpoints.includes(i)? 'red' : 'black';
-        ctx.fillRect(offsetX / 2 + width * i, zeroY, width - 1, (data[i] - zeroDb) / dBScale * -(visualiser.height - zeroY));
+        const scaledHeight = (data[i] - zeroDb) * heightScale;
+        ctx.fillRect(width * i, zeroY, width, -scaledHeight);
     }
-
-    const tr = d => `${d} | ${d - zeroDb} | ${(d - zeroDb) / dBScale} | ${((d - zeroDb) / dBScale * -(visualiser.height - zeroY))}`;
-
-    logFirst.textContent = tr(data[logpoints[0]]);
-    logMid.textContent = tr(data[logpoints[1]]);
-    logLast.textContent = tr(data[logpoints[2]]);
 
     requestAnimationFrame(draw);
 }
