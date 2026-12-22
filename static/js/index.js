@@ -134,8 +134,8 @@ function draw() {
         if(scaledHeight < 0)
             percentage = 1.05 - Math.min(-percentage, 1);
         const primary = Math.min(255, percentage * 255);
-        const secondary = Math.min(255, percentage > 0.3? primary / 2 : 0);
-        ctx.fillStyle = scaledHeight > 0? `rgb(${secondary} ${primary} 0)` : `rgb(0 ${secondary / 2} ${primary / 2})`;;
+        const secondary = Math.min(255, percentage > 0.3? percentage * 127 : 0);
+        ctx.fillStyle = scaledHeight > 0? `rgb(${secondary} ${primary} 0)` : `rgb(0 ${secondary / 2} ${primary / 2})`;
         ctx.fillRect(width * (i - startSample), zeroY, width, -scaledHeight);
     }
 
