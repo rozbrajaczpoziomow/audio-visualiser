@@ -4,6 +4,7 @@ const playback = document.getElementById('playback'); // <audio>
 const visualiser = document.getElementById('visualiser'); // <canvas>
 const mspdCounter = document.getElementById('mspd'); // <span> (mspd - milliseconds per draw)
 // -- settings
+const modeSelect = document.getElementById('mode-select'); // <select>
 const loopInput = document.getElementById('loop'); // <input type=checkbox>
 const zeroDbInput = document.getElementById('zero-db-input'); // <input type=number>
 const scaleDbInput = document.getElementById('scale-db-input'); // <input type=number>
@@ -14,16 +15,18 @@ const rangeMin = document.getElementById('range-min'); // <input type=number>
 const rangeMax = document.getElementById('range-max'); // <input type=number>
 const smoothingInput = document.getElementById('smoothing'); // <input type=range>
 
-const canvasFont = '16px "Monocraft", "DejaVu Sans Mono", monospace';
+const canvasFont = '16px "Monocraft", "DejaVu Sans Mono", "Consolas", monospace';
 
 const ctx = visualiser.getContext('2d');
 
 function resizeVisualiser() {
-    visualiser.width = window.innerWidth - 25;
+    if(mode === 'circle') {
+        visualiser.width = visualiser.height = 800;
+    } else {
+        visualiser.width = window.innerWidth - 25;
+        visualiser.height = 500;
+    }
 }
-
-window.addEventListener('resize', resizeVisualiser);
-resizeVisualiser();
 
 uploader.addEventListener('change', () => {
     songPicker.value = '';
@@ -63,7 +66,7 @@ playback.addEventListener('play', () => {
     hzStart = rangeMin.valueAsNumber = rangeMax.min = Math.min(rangeMin.valueAsNumber, rangeMin.max);
 });
 
-const zeroY = visualiser.height / 2;
+let mode = 'linear';
 let zeroDb = -70;
 let dBScale = 40;
 let sampleCount = 2048;
@@ -72,6 +75,7 @@ let hzEnd = 20000;
 let highlightX = -1;
 
 // always set these to prevent weird stuff in firefox when doing Ctrl+R
+modeSelect.value = mode;
 loopInput.checked = false;
 zeroDbInput.valueAsNumber = zeroDb;
 scaleDbInput.valueAsNumber = dBScale;
@@ -80,6 +84,10 @@ rangeMin.valueAsNumber = rangeMax.min = hzStart;
 rangeMax.valueAsNumber = rangeMin.max = hzEnd;
 smoothingInput.valueAsNumber = 0.8;
 
+modeSelect.addEventListener('input', () => {
+    mode = modeSelect.value;
+    resizeVisualiser();
+});
 loopInput.addEventListener('input', () => {
     playback.loop = loopInput.checked;
 });
@@ -136,6 +144,9 @@ songPicker.addEventListener('input', () => {
     }
 });
 
+window.addEventListener('resize', resizeVisualiser);
+resizeVisualiser();
+
 function draw() {
     requestAnimationFrame(draw);
 
@@ -151,7 +162,8 @@ function draw() {
     const endSample = Math.trunc(hzEnd / hzPerSample);
     const sampleCount = endSample - startSample + 1;
 
-    const width = visualiser.width / sampleCount;
+    const width = (mode === 'circle'? 2 * Math.PI : visualiser.width) / sampleCount;
+    const zeroY = visualiser.height / 2;
     const heightScale = (visualiser.height - zeroY) / dBScale;
 
     ctx.clearRect(0, 0, visualiser.width, visualiser.height);
@@ -164,12 +176,19 @@ function draw() {
 
         const primary = Math.min(255, percentage * 255);
         const secondary = Math.min(255, percentage > 0.3? percentage * 127 : 0);
-
         ctx.fillStyle = scaledHeight > 0? `rgb(${secondary} ${primary} 0)` : `rgb(0 ${secondary / 2} ${primary / 2})`;
-        ctx.fillRect(width * (i - startSample), zeroY, width + 1, -scaledHeight);
+
+        if(mode === 'circle') {
+            ctx.beginPath();
+            ctx.moveTo(visualiser.width / 2, visualiser.height / 2);
+            ctx.arc(visualiser.width / 2, visualiser.height / 2, Math.abs(scaledHeight), width * (i - startSample) - Math.PI / 2, width * (i - startSample + 1) - Math.PI / 2);
+            ctx.moveTo(visualiser.width / 2, visualiser.height / 2);
+            ctx.fill();
+        } else
+            ctx.fillRect(width * (i - startSample), zeroY, width + 1, -scaledHeight);
     }
 
-    if(highlightX !== -1) {
+    if(highlightX !== -1 && mode !== 'circle') {
         const highlightSample = Math.trunc(highlightX * sampleCount);
         ctx.fillStyle = '#44444466';
         ctx.fillRect(width * highlightSample, 0, width, visualiser.height);
@@ -178,11 +197,13 @@ function draw() {
         ctx.fillText(`${Math.round(hzPerSample * (startSample + highlightSample))} Hz`, Math.min(visualiser.width - 100, width * highlightSample + 8), visualiser.height - 20);
     }
 
-    ctx.fillStyle = '#ffffff33';
-    ctx.font = canvasFont;
-    ctx.fillText(`${zeroDb + dBScale} dB`, visualiser.width - 80, 16);
-    ctx.fillText(`${zeroDb} dB`, visualiser.width - 80, zeroY + 8);
-    ctx.fillText(`${zeroDb - dBScale} dB`, visualiser.width - 80, visualiser.height - 4);
+    if(mode !== 'circle') {
+        ctx.fillStyle = '#ffffff33';
+        ctx.font = canvasFont;
+        ctx.fillText(`${zeroDb + dBScale} dB`, visualiser.width - 80, 16);
+        ctx.fillText(`${zeroDb} dB`, visualiser.width - 80, zeroY + 8);
+        ctx.fillText(`${zeroDb - dBScale} dB`, visualiser.width - 80, visualiser.height - 4);
+    }
 
     mspdCounter.textContent = `${performance.now() - startedAt} ms`;
 }
@@ -201,4 +222,5 @@ async function populateSongPicker() {
     } catch {} // non-critical code shouldn't throw and hang everything else
 }
 
+// noinspection JSIgnoredPromiseFromCall
 populateSongPicker();
