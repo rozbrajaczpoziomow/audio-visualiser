@@ -118,7 +118,6 @@ function draw() {
         return;
 
     const hzPerSample = audioCtx.sampleRate / 2 / data.length;
-    // console.log(`${audioCtx.sampleRate / 2} Hz / ${data.length} samples = ${hzPerSample} Hz/sample ; 20kHz - ${20000 / hzPerSample}`);
     const startSample = Math.ceil(hzStart / hzPerSample);
     const endSample = Math.trunc(hzEnd / hzPerSample);
     const sampleCount = endSample - startSample + 1;
@@ -128,14 +127,12 @@ function draw() {
     const heightScale = (visualiser.height - zeroY) / dBScale;
     for(let i = startSample; i <= endSample; ++i) {
         const scaledHeight = (data[i] - zeroDb) * heightScale;
-        let p = scaledHeight / (visualiser.height - zeroY);
+        let percentage = scaledHeight / (visualiser.height - zeroY);
         if(scaledHeight < 0)
-            p = 1.05 - Math.min(-p, 1);
-        const g = Math.min(255, p * 255);
-        const r = Math.min(255, p > 0.3? g / 2 : 0);
-        let colour = scaledHeight > 0? `rgb(${r} ${g} 0)` : `rgb(0 ${r / 2} ${g / 2})`;
-        console.log(`${scaledHeight} ${visualiser.height - zeroY} ${p} => ${colour}`);
-        ctx.fillStyle = colour;
+            percentage = 1.05 - Math.min(-percentage, 1);
+        const primary = Math.min(255, percentage * 255);
+        const secondary = Math.min(255, percentage > 0.3? primary / 2 : 0);
+        ctx.fillStyle = scaledHeight > 0? `rgb(${secondary} ${primary} 0)` : `rgb(0 ${secondary / 2} ${primary / 2})`;;
         ctx.fillRect(width * (i - startSample), zeroY, width, -scaledHeight);
     }
 }
