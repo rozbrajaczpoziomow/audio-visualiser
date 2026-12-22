@@ -66,7 +66,7 @@ playback.addEventListener('play', () => {
 const zeroY = visualiser.height / 2;
 let zeroDb = -70;
 let dBScale = 40;
-let sampleCount = 1024;
+let sampleCount = 2048;
 let hzStart = 0;
 let hzEnd = 20000;
 let highlightX = -1;
@@ -154,8 +154,6 @@ function draw() {
     const width = visualiser.width / sampleCount;
     const heightScale = (visualiser.height - zeroY) / dBScale;
 
-    const highlightSample = Math.trunc(highlightX * sampleCount);
-
     ctx.clearRect(0, 0, visualiser.width, visualiser.height);
 
     for(let i = startSample; i <= endSample; ++i) {
@@ -168,15 +166,16 @@ function draw() {
         const secondary = Math.min(255, percentage > 0.3? percentage * 127 : 0);
 
         ctx.fillStyle = scaledHeight > 0? `rgb(${secondary} ${primary} 0)` : `rgb(0 ${secondary / 2} ${primary / 2})`;
-        ctx.fillRect(width * (i - startSample), zeroY, width, -scaledHeight);
+        ctx.fillRect(width * (i - startSample), zeroY, width + 1, -scaledHeight);
     }
 
     if(highlightX !== -1) {
+        const highlightSample = Math.trunc(highlightX * sampleCount);
         ctx.fillStyle = '#44444466';
         ctx.fillRect(width * highlightSample, 0, width, visualiser.height);
         ctx.fillStyle = '#444444';
         ctx.font = canvasFont;
-        ctx.fillText(`${Math.round(hzPerSample * (startSample + highlightSample))} Hz`, Math.min(visualiser.width - 100, width * highlightSample + 8), visualiser.height - 4);
+        ctx.fillText(`${Math.round(hzPerSample * (startSample + highlightSample))} Hz`, Math.min(visualiser.width - 100, width * highlightSample + 8), visualiser.height - 20);
     }
 
     ctx.fillStyle = '#ffffff33';

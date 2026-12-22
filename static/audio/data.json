@@ -1,17 +1,17 @@
 [
 	{
+		"name": "Schtiffles - Adventures of Kiki the Witch",
+		"filename": "kiki.opus",
+		"loop": false
+	},
+	{
 		"name": "Lizardking - Popcorn (remix)",
 		"filename": "popcorn.opus",
 		"loop": false
 	},
 	{
-		"name": "4096 - error",
-		"filename": "error.opus",
-		"loop": false
-	},
-	{
-		"name": "Schtiffles - Adventures of Kiki the Witch",
-		"filename": "kiki.opus",
+		"name": "Ievan Polkka on Tesla Coils",
+		"filename": "tesla.opus",
 		"loop": false
 	},
 	{
