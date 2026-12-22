@@ -19,3 +19,10 @@ a {
 input[type=number] {
     width: 80px;
 }
+
+#mspd {
+    font-size: smaller;
+    position: absolute;
+    right: 1vw;
+    top: 50px;
+}

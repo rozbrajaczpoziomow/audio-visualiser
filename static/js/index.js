@@ -1,6 +1,7 @@
 const uploader = document.getElementById('audio-upload'); // <input type=file>
 const playback = document.getElementById('playback'); // <audio>
 const visualiser = document.getElementById('visualiser'); // <canvas>
+const mspdCounter = document.getElementById('mspd'); // <span> (mspd - milliseconds per draw)
 // -- settings
 const loopInput = document.getElementById('loop'); // <input type=checkbox>
 const zeroDbInput = document.getElementById('zero-db-input'); // <input type=number>
@@ -117,6 +118,8 @@ function draw() {
     if(playback.paused || analyser === undefined)
         return;
 
+    const startedAt = performance.now();
+
     const hzPerSample = audioCtx.sampleRate / 2 / data.length;
     const startSample = Math.ceil(hzStart / hzPerSample);
     const endSample = Math.trunc(hzEnd / hzPerSample);
@@ -135,6 +138,8 @@ function draw() {
         ctx.fillStyle = scaledHeight > 0? `rgb(${secondary} ${primary} 0)` : `rgb(0 ${secondary / 2} ${primary / 2})`;;
         ctx.fillRect(width * (i - startSample), zeroY, width, -scaledHeight);
     }
+
+    mspdCounter.textContent = `${performance.now() - startedAt} ms`;
 }
 
 playback.src = 'audio/ud.opus'; // temporary
