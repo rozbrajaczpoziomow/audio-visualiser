@@ -28,6 +28,12 @@ input[type=number] {
     color: darkgrey;
 }
 
+#black-bg-div {
+    position: absolute;
+    top: 20px;
+    right: 40vw;
+}
+
 audio {
     width: 600px;
 }

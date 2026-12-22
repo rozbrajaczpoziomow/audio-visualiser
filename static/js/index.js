@@ -4,6 +4,7 @@ const playback = document.getElementById('playback'); // <audio>
 const visualiser = document.getElementById('visualiser'); // <canvas>
 const mspdCounter = document.getElementById('mspd'); // <span> (mspd - milliseconds per draw)
 // -- settings
+const blackBg = document.getElementById('black-bg');
 const modeSelect = document.getElementById('mode-select'); // <select>
 const loopInput = document.getElementById('loop'); // <input type=checkbox>
 const zeroDbInput = document.getElementById('zero-db-input'); // <input type=number>
@@ -75,6 +76,7 @@ let hzEnd = 20000;
 let highlightX = -1;
 
 // always set these to prevent weird stuff in firefox when doing Ctrl+R
+blackBg.checked = true;
 modeSelect.value = mode;
 loopInput.checked = false;
 zeroDbInput.valueAsNumber = zeroDb;
@@ -84,6 +86,9 @@ rangeMin.valueAsNumber = rangeMax.min = hzStart;
 rangeMax.valueAsNumber = rangeMin.max = hzEnd;
 smoothingInput.valueAsNumber = 0.8;
 
+blackBg.addEventListener('input', () => {
+    visualiser.style.backgroundColor = blackBg.checked? '' : 'unset';
+});
 modeSelect.addEventListener('input', () => {
     mode = modeSelect.value;
     resizeVisualiser();
@@ -226,7 +231,13 @@ requestAnimationFrame(draw);
 
 async function populateSongPicker() {
     try {
-        const json = await (await fetch('audio/data.json')).json();
+        const resp = await fetch('audio/data.json');
+        if(!resp.ok) {
+            console.error(resp);
+            return;
+        }
+
+        const json = await resp.json();
         for(const song of json) {
             const option = document.createElement('option');
             option.textContent = song.name;
